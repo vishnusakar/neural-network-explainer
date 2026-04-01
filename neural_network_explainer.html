@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural Networks Explained</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #1a1a26;
+  --panel: #16161f;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.14);
+  --text: #e8e8f0;
+  --muted: #7070a0;
+  --accent: #7c6fff;
+  --accent2: #ff6b9d;
+  --accent3: #00d4aa;
+  --amber: #ffb340;
+  --mono: 'Space Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ─── NOISE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── HERO ─── */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 4rem 2rem;
+  overflow: hidden;
+}
+
+.hero-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  width: 700px;
+  height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,111,255,0.12) 0%, rgba(255,107,157,0.06) 40%, transparent 70%);
+  pointer-events: none;
+  animation: breathe 6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: translate(-50%, -55%) scale(1); opacity: 0.8; }
+  50% { transform: translate(-50%, -55%) scale(1.08); opacity: 1; }
+}
+
+.hero-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid rgba(124,111,255,0.3);
+  padding: 5px 14px;
+  border-radius: 100px;
+  margin-bottom: 2rem;
+  display: inline-block;
+  animation: fadeUp 0.8s ease both;
+}
+
+.hero h1 {
+  font-family: var(--mono);
+  font-size: clamp(2.4rem, 6vw, 5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 0.8s 0.1s ease both;
+}
+
+.hero h1 span {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: 1.1rem;
+  color: var(--muted);
+  max-width: 520px;
+  font-weight: 300;
+  margin-bottom: 3rem;
+  animation: fadeUp 0.8s 0.2s ease both;
+}
+
+.hero-quote {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-left: 2px solid var(--accent);
+  padding: 0.5rem 1rem;
+  text-align: left;
+  max-width: 440px;
+  margin-bottom: 3rem;
+  animation: fadeUp 0.8s 0.3s ease both;
+  font-style: italic;
+}
+
+.scroll-hint {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  animation: fadeUp 0.8s 0.5s ease both, bob 2s 1.5s ease-in-out infinite;
+}
+
+@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(6px)} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─── SCROLL SECTIONS ─── */
+.section {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 5rem 2rem;
+  position: relative;
+  z-index: 1;
+}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+
+.section h2 {
+  font-family: var(--mono);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+  line-height: 1.2;
+}
+
+.section p {
+  color: var(--muted);
+  font-size: 1rem;
+  max-width: 640px;
+  font-weight: 300;
+  margin-bottom: 1rem;
+}
+
+.section p strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0 2rem;
+}
+
+/* ─── ANALOGY CARD ─── */
+.analogy-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.analogy-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.75rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s;
+}
+
+.analogy-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-2px);
+}
+
+.analogy-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(124,111,255,0.04), transparent 60%);
+  pointer-events: none;
+}
+
+.analogy-card .icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.analogy-card h3 {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.analogy-card p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+/* ─── NEURON DIAGRAM ─── */
+.neuron-section {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 5rem 2rem;
+}
+
+.neuron-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.neuron-canvas-wrap {
+  position: relative;
+}
+
+.neuron-canvas-wrap canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.neuron-info h3 {
+  font-family: var(--mono);
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}
+
+.neuron-parts {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.neuron-parts li {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.part-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.part-info strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.part-info span {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+/* ─── INTERACTIVE NETWORK ─── */
+.network-section {
+  padding: 5rem 2rem;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+#networkCanvas {
+  width: 100%;
+  height: 420px;
+  display: block;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  cursor: pointer;
+  margin-top: 2rem;
+}
+
+.network-controls {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn:hover { background: var(--bg3); border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+.btn.primary:hover { opacity: 0.85; }
+
+.network-info {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 60px;
+  transition: all 0.3s;
+}
+
+.network-info.active {
+  border-color: rgba(124,111,255,0.4);
+  color: var(--text);
+}
+
+/* ─── LEARNING STEPS ─── */
+.steps-section {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 5rem 2rem;
+}
+
+.steps-inner {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.steps-nav {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 2.5rem 0 2rem;
+}
+
+.step-btn {
+  flex: 1;
+  padding: 10px;
+  background: var(--panel);
+  border: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-right: 1px solid var(--border);
+  letter-spacing: 0.05em;
+}
+
+.step-btn:last-child { border-right: none; }
+.step-btn:hover { background: var(--bg3); color: var(--text); }
+.step-btn.active { background: var(--accent); color: white; }
+
+.step-panel {
+  display: none;
+  animation: fadeIn 0.4s ease;
+}
+
+.step-panel.active { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.step-panel canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.step-text h3 {
+  font-family: var(--mono);
+  font-size: 1rem;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+
+.step-text p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 300;
+  margin-bottom: 0.75rem;
+}
+
+.step-text .formula {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: var(--accent3);
+  margin-top: 1rem;
+  line-height: 1.8;
+}
+
+/* ─── WEIGHT SLIDER ─── */
+.weight-section {
+  padding: 5rem 2rem;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.weight-playground {
+  margin-top: 2.5rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2.5rem;
+}
+
+.weight-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.weight-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  width: 160px;
+  flex-shrink: 0;
+}
+
+.weight-label strong {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border2);
+  outline: none;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  transition: transform 0.15s;
+  box-shadow: 0 0 10px rgba(124,111,255,0.5);
+}
+
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+.weight-val {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent);
+  width: 50px;
+  text-align: right;
+}
+
+.weight-output {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.weight-output canvas {
+  width: 100%;
+  height: 120px;
+  display: block;
+}
+
+.output-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.output-bar-wrap {
+  flex: 1;
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0 1rem;
+}
+
+.output-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.output-pct {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent);
+  width: 48px;
+  text-align: right;
+}
+
+/* ─── APPLICATIONS ─── */
+.apps-section {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  padding: 5rem 2rem;
+}
+
+.apps-inner {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+}
+
+.app-card {
+  padding: 1.75rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: all 0.3s;
+  cursor: default;
+}
+
+.app-card:hover {
+  border-color: rgba(124,111,255,0.3);
+  transform: translateY(-3px);
+}
+
+.app-card .app-icon {
+  font-size: 1.5rem;
+  margin-bottom: 0.75rem;
+  display: block;
+}
+
+.app-card h4 {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.app-card p { font-size: 0.82rem; color: var(--muted); margin: 0; }
+
+/* ─── FOOTER ─── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 2.5rem 2rem;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 700px) {
+  .analogy-grid { grid-template-columns: 1fr; }
+  .neuron-inner { grid-template-columns: 1fr; }
+  .step-panel.active { grid-template-columns: 1fr; }
+  .apps-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── HERO ─── -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-tag">Machine Learning · Fundamentals</div>
+  <h1>Neural Networks<br><span>Simply Explained</span></h1>
+  <p class="hero-sub">The technology powering modern AI — broken down into ideas a curious mind can grasp in minutes.</p>
+  <blockquote class="hero-quote">
+    "If you can't explain it simply, you don't understand it well enough."<br>
+    — Albert Einstein
+  </blockquote>
+  <div class="scroll-hint">↓ scroll to explore</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ─── THE ANALOGY ─── -->
+<section class="section">
+  <div class="section-label">01 · The Big Idea</div>
+  <h2>Learning by example,<br>just like a child</h2>
+  <p>You never taught a child the geometry of a dog's ear versus a cat's. You just showed them thousands of animals and said the names. Eventually, they got it. <strong>Neural networks work the same way.</strong></p>
+  <p>Show the machine enough labeled examples, and it learns to recognise patterns — without anyone writing the rules explicitly.</p>
+
+  <div class="analogy-grid">
+    <div class="analogy-card">
+      <span class="icon">🧒</span>
+      <h3>How a child learns</h3>
+      <p>A child sees many cats and dogs. Each time they guess wrong, someone corrects them. Slowly, patterns form in their brain — pointy ears, snout length, fur texture.</p>
+    </div>
+    <div class="analogy-card">
+      <span class="icon">🤖</span>
+      <h3>How a network learns</h3>
+      <p>A network sees millions of images. Each wrong guess triggers a correction to its internal numbers. Gradually, the numbers settle into patterns that work reliably.</p>
+    </div>
+    <div class="analogy-card">
+      <span class="icon">🧠</span>
+      <h3>Inspired by the brain</h3>
+      <p>Neurons in your brain connect and strengthen useful pathways over time. Artificial neural networks mimic this with mathematical connections called weights.</p>
+    </div>
+    <div class="analogy-card">
+      <span class="icon">📊</span>
+      <h3>It's just math</h3>
+      <p>Under the hood: multiplications, additions, and one clever rule called the activation function. No magic — just billions of small calculations done very fast.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ─── SINGLE NEURON ─── -->
+<div class="neuron-section">
+  <div class="neuron-inner">
+    <div class="neuron-canvas-wrap">
+      <canvas id="neuronCanvas" width="440" height="340"></canvas>
+    </div>
+    <div class="neuron-info">
+      <div class="section-label">02 · The Building Block</div>
+      <h3>One artificial neuron</h3>
+      <p style="color:var(--muted);font-size:0.9rem;font-weight:300;margin-bottom:0.5rem">The entire brain of the operation. A neuron takes in numbers, weights their importance, adds them up, and squashes the result through an activation function.</p>
+      <ul class="neuron-parts">
+        <li>
+          <div class="part-dot" style="background:#7c6fff"></div>
+          <div class="part-info">
+            <strong>Inputs</strong>
+            <span>Raw data — pixel brightness, temperature, words. Anything expressed as a number.</span>
+          </div>
+        </li>
+        <li>
+          <div class="part-dot" style="background:#ff6b9d"></div>
+          <div class="part-info">
+            <strong>Weights</strong>
+            <span>How much each input matters. High weight = loud signal. Training finds the right values.</span>
+          </div>
+        </li>
+        <li>
+          <div class="part-dot" style="background:#ffb340"></div>
+          <div class="part-info">
+            <strong>Bias</strong>
+            <span>A constant added to shift the output. Gives the neuron flexibility to fire at the right threshold.</span>
+          </div>
+        </li>
+        <li>
+          <div class="part-dot" style="background:#00d4aa"></div>
+          <div class="part-info">
+            <strong>Activation</strong>
+            <span>Squashes the sum into a useful range. The ReLU function simply zeroes out negatives and passes positives through.</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ─── INTERACTIVE NETWORK ─── -->
+<section class="network-section">
+  <div class="section-label">03 · The Architecture</div>
+  <h2>Layers of neurons,<br>talking to each other</h2>
+  <p>One neuron is almost useless. Stack thousands in layers and connect every neuron to every neuron in the next layer — now you have a machine that can learn almost anything.</p>
+  <p><strong>Click any neuron</strong> to see its connections light up. Hit "Fire signal" to watch data flow from left to right through the whole network.</p>
+
+  <canvas id="networkCanvas"></canvas>
+
+  <div class="network-controls">
+    <button class="btn primary" onclick="fireSignal()">⚡ Fire signal</button>
+    <button class="btn" onclick="resetNetwork()">↺ Reset</button>
+    <button class="btn" onclick="toggleLabels()">⊞ Toggle labels</button>
+  </div>
+
+  <div class="network-info" id="networkInfo">
+    Click a neuron or fire a signal to explore the network.
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ─── HOW LEARNING WORKS ─── -->
+<div class="steps-section">
+  <div class="steps-inner">
+    <div class="section-label">04 · The Learning Loop</div>
+    <h2>Four steps, repeated<br>millions of times</h2>
+    <p>Training a neural network is a loop. Predict → measure error → send correction backward → update weights. Over and over until the weights are just right.</p>
+
+    <div class="steps-nav">
+      <button class="step-btn active" onclick="showStep(0,this)">01 · Predict</button>
+      <button class="step-btn" onclick="showStep(1,this)">02 · Error</button>
+      <button class="step-btn" onclick="showStep(2,this)">03 · Backprop</button>
+      <button class="step-btn" onclick="showStep(3,this)">04 · Update</button>
+    </div>
+
+    <div class="step-panel active" id="step-0">
+      <canvas id="stepCanvas0" width="400" height="260"></canvas>
+      <div class="step-text">
+        <h3>Forward pass — predicting</h3>
+        <p>Data enters the input layer and flows forward. Each neuron calculates its output and passes it to the next layer. The final layer produces a prediction.</p>
+        <p>At the start, weights are random — so the predictions are nonsense. That's fine. We learn by getting it wrong first.</p>
+        <div class="formula">output = activation(Σ inputs × weights + bias)</div>
+      </div>
+    </div>
+
+    <div class="step-panel" id="step-1">
+      <canvas id="stepCanvas1" width="400" height="260"></canvas>
+      <div class="step-text">
+        <h3>Loss — measuring the mistake</h3>
+        <p>We compare the network's prediction to the correct answer. The difference is called the <strong>loss</strong> (or error). A big loss = badly wrong. A small loss = nearly right.</p>
+        <p>The goal of training is to minimise this loss across all examples.</p>
+        <div class="formula">loss = (prediction − truth)²<br>goal: make loss → 0</div>
+      </div>
+    </div>
+
+    <div class="step-panel" id="step-2">
+      <canvas id="stepCanvas2" width="400" height="260"></canvas>
+      <div class="step-text">
+        <h3>Backpropagation — tracing blame</h3>
+        <p>The error flows <strong>backward</strong> through the network. Each weight is told: "you contributed this much to the mistake." This is done using calculus (the chain rule).</p>
+        <p>It's like reviewing a basketball play to find who passed to whom — tracing the chain of decisions backward.</p>
+        <div class="formula">∂loss/∂weight — the gradient<br>tells us which direction to nudge</div>
+      </div>
+    </div>
+
+    <div class="step-panel" id="step-3">
+      <canvas id="stepCanvas3" width="400" height="260"></canvas>
+      <div class="step-text">
+        <h3>Weight update — getting smarter</h3>
+        <p>Each weight is nudged slightly in the direction that reduces loss. The size of the nudge is controlled by the <strong>learning rate</strong> — too large and the network overshoots, too small and learning is painfully slow.</p>
+        <p>Then we repeat for the next batch of training examples.</p>
+        <div class="formula">weight = weight − (learning_rate × gradient)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── WEIGHT PLAYGROUND ─── -->
+<section class="weight-section">
+  <div class="section-label">05 · Play with weights</div>
+  <h2>See how weights shape<br>the output</h2>
+  <p>A network is learning to decide: "Is this animal a cat?" Three features go in. Adjust each weight and watch the confidence change in real-time.</p>
+
+  <div class="weight-playground">
+    <div class="weight-row">
+      <div class="weight-label"><strong>Ear pointiness</strong>input value: 0.8</div>
+      <input type="range" min="0" max="1" step="0.01" value="0.6" id="w1" oninput="updateWeights()">
+      <span class="weight-val" id="wv1">0.60</span>
+    </div>
+    <div class="weight-row">
+      <div class="weight-label"><strong>Snout length</strong>input value: 0.3</div>
+      <input type="range" min="0" max="1" step="0.01" value="0.2" id="w2" oninput="updateWeights()">
+      <span class="weight-val" id="wv2">0.20</span>
+    </div>
+    <div class="weight-row">
+      <div class="weight-label"><strong>Fur softness</strong>input value: 0.9</div>
+      <input type="range" min="0" max="1" step="0.01" value="0.5" id="w3" oninput="updateWeights()">
+      <span class="weight-val" id="wv3">0.50</span>
+    </div>
+
+    <div class="weight-output">
+      <canvas id="weightCanvas" width="600" height="120"></canvas>
+      <div class="output-label">
+        <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">Confidence: is a cat?</span>
+        <div class="output-bar-wrap"><div class="output-bar" id="outputBar" style="width:67%"></div></div>
+        <span class="output-pct" id="outputPct">67%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ─── APPLICATIONS ─── -->
+<div class="apps-section">
+  <div class="apps-inner">
+    <div class="section-label">06 · In the wild</div>
+    <h2>What neural networks<br>power today</h2>
+    <p>The same idea — layers of neurons, trained by gradient descent — runs everything from autocomplete to medical diagnosis.</p>
+
+    <div class="apps-grid">
+      <div class="app-card">
+        <span class="app-icon">👁️</span>
+        <h4>Computer vision</h4>
+        <p>Face unlock, cancer detection in scans, self-driving cars identifying pedestrians.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🗣️</span>
+        <h4>Speech recognition</h4>
+        <p>Siri, Google Assistant, real-time meeting transcription — all deep neural networks.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🌐</span>
+        <h4>Translation</h4>
+        <p>Google Translate processes 140+ languages using transformer networks — a powerful NN variant.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">💬</span>
+        <h4>Language models</h4>
+        <p>ChatGPT, Claude, Gemini — all are massive neural networks trained to predict text.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🎨</span>
+        <h4>Image generation</h4>
+        <p>Midjourney and Stable Diffusion use diffusion networks trained on billions of image-text pairs.</p>
+      </div>
+      <div class="app-card">
+        <span class="app-icon">🧬</span>
+        <h4>Drug discovery</h4>
+        <p>AlphaFold solved protein folding in 2020 — a 50-year-old scientific grand challenge.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Neural Networks · Simply Explained &nbsp;·&nbsp; Built with curiosity &nbsp;·&nbsp; 2025
+</footer>
+
+<script>
+// ─── COLOUR HELPERS ───
+const C = {
+  accent: '#7c6fff',
+  accent2: '#ff6b9d',
+  accent3: '#00d4aa',
+  amber: '#ffb340',
+  bg: '#0a0a0f',
+  bg2: '#111118',
+  bg3: '#1a1a26',
+  panel: '#16161f',
+  border: 'rgba(255,255,255,0.07)',
+  border2: 'rgba(255,255,255,0.18)',
+  text: '#e8e8f0',
+  muted: '#7070a0',
+};
+
+// ─── NEURON DIAGRAM ───
+(function drawNeuronDiagram() {
+  const canvas = document.getElementById('neuronCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const inputs = [
+    { y: 80,  label: 'x₁ = 0.8', weight: 'w₁ = 0.9', color: C.accent },
+    { y: 170, label: 'x₂ = 0.3', weight: 'w₂ = 0.4', color: C.accent2 },
+    { y: 260, label: 'x₃ = 0.6', weight: 'w₃ = 0.7', color: C.amber },
+  ];
+
+  const neuronX = 270, neuronY = H / 2, neuronR = 38;
+  const outputX = W - 40;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw input nodes and wires
+    inputs.forEach(inp => {
+      // Wire
+      ctx.beginPath();
+      ctx.moveTo(90, inp.y);
+      ctx.lineTo(neuronX - neuronR, neuronY);
+      ctx.strokeStyle = inp.color;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Weight label on wire
+      const mx = (90 + neuronX - neuronR) / 2;
+      const my = (inp.y + neuronY) / 2 - 10;
+      ctx.fillStyle = inp.color;
+      ctx.font = '11px "Space Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(inp.weight, mx, my);
+
+      // Input circle
+      ctx.beginPath();
+      ctx.arc(70, inp.y, 22, 0, Math.PI * 2);
+      ctx.fillStyle = C.bg3;
+      ctx.fill();
+      ctx.strokeStyle = inp.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = inp.color;
+      ctx.font = '11px "Space Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(inp.label, 70, inp.y + 4);
+    });
+
+    // Neuron body glow
+    const grd = ctx.createRadialGradient(neuronX, neuronY, 0, neuronX, neuronY, neuronR * 1.5);
+    grd.addColorStop(0, 'rgba(124,111,255,0.15)');
+    grd.addColorStop(1, 'transparent');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.arc(neuronX, neuronY, neuronR * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Neuron body
+    ctx.beginPath();
+    ctx.arc(neuronX, neuronY, neuronR, 0, Math.PI * 2);
+    ctx.fillStyle = C.bg3;
+    ctx.fill();
+    ctx.strokeStyle = C.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Sigma label
+    ctx.fillStyle = C.text;
+    ctx.font = 'bold 22px "Space Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Σ', neuronX, neuronY - 6);
+    ctx.font = '10px "Space Mono", monospace';
+    ctx.fillStyle = C.muted;
+    ctx.fillText('ReLU', neuronX, neuronY + 16);
+
+    // Bias
+    ctx.fillStyle = C.amber;
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('+ bias', neuronX, neuronY + 58);
+
+    // Output wire
+    ctx.beginPath();
+    ctx.moveTo(neuronX + neuronR, neuronY);
+    ctx.lineTo(outputX - 22, neuronY);
+    ctx.strokeStyle = C.accent3;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Output label
+    ctx.fillStyle = C.muted;
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('output', (neuronX + neuronR + outputX - 22) / 2, neuronY - 12);
+
+    // Output node
+    ctx.beginPath();
+    ctx.arc(outputX - 10, neuronY, 20, 0, Math.PI * 2);
+    ctx.fillStyle = C.bg3;
+    ctx.fill();
+    ctx.strokeStyle = C.accent3;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = C.accent3;
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('0.94', outputX - 10, neuronY + 4);
+
+    // Animate a travelling dot along each wire
+    const t = (Date.now() % 1600) / 1600;
+    inputs.forEach((inp, i) => {
+      const phase = (t + i * 0.33) % 1;
+      const dx = (neuronX - neuronR) - 90;
+      const dy = neuronY - inp.y;
+      const px = 90 + dx * phase;
+      const py = inp.y + dy * phase;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = inp.color;
+      ctx.globalAlpha = 1 - Math.abs(phase - 0.5) * 0.5;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    // Dot on output
+    const outPhase = (t + 0.5) % 1;
+    const outDx = (outputX - 32) - (neuronX + neuronR);
+    const opx = (neuronX + neuronR) + outDx * outPhase;
+    ctx.beginPath();
+    ctx.arc(opx, neuronY, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = C.accent3;
+    ctx.globalAlpha = 0.85;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─── INTERACTIVE NETWORK ───
+const netCanvas = document.getElementById('networkCanvas');
+const netCtx = netCanvas.getContext('2d');
+let showLabels = true;
+let animating = false;
+let selectedNeuron = null;
+let signalProgress = -1;
+let animFrame;
+
+// Build layer structure
+const layers = [
+  { name: 'Input', color: C.accent,  count: 4, features: ['pixel R','pixel G','pixel B','edge'] },
+  { name: 'Hidden 1', color: C.muted, count: 5, features: ['H1','H2','H3','H4','H5'] },
+  { name: 'Hidden 2', color: C.muted, count: 4, features: ['H1','H2','H3','H4'] },
+  { name: 'Output', color: C.accent3, count: 2, features: ['cat','dog'] },
+];
+
+let neurons = [];
+let layerActivations = [];
+
+function buildNeurons() {
+  const W = netCanvas.width, H = netCanvas.height;
+  neurons = [];
+  layerActivations = layers.map(() => []);
+  const padX = 70, padY = 40;
+  const usableW = W - padX * 2;
+  const usableH = H - padY * 2;
+  const colW = usableW / (layers.length - 1);
+
+  layers.forEach((layer, li) => {
+    const x = padX + li * colW;
+    const spacing = usableH / (layer.count + 1);
+    layer.neurons = [];
+    for (let ni = 0; ni < layer.count; ni++) {
+      const y = padY + spacing * (ni + 1);
+      const n = { x, y, li, ni, label: layer.features[ni], active: 0 };
+      neurons.push(n);
+      layer.neurons.push(n);
+      layerActivations[li].push(0);
+    }
+  });
+}
+
+function resizeNet() {
+  netCanvas.width = netCanvas.offsetWidth * devicePixelRatio;
+  netCanvas.height = netCanvas.offsetHeight * devicePixelRatio;
+  netCtx.scale(devicePixelRatio, devicePixelRatio);
+  buildNeurons();
+}
+
+window.addEventListener('resize', () => { resizeNet(); drawNet(signalProgress); });
+resizeNet();
+
+function drawNet(progress) {
+  const W = netCanvas.offsetWidth, H = netCanvas.offsetHeight;
+  netCtx.clearRect(0, 0, W * devicePixelRatio, H * devicePixelRatio);
+
+  // Connections
+  layers.forEach((layer, li) => {
+    if (li === layers.length - 1) return;
+    const nextLayer = layers[li + 1];
+    layer.neurons.forEach(a => {
+      nextLayer.neurons.forEach(b => {
+        const isSelected = selectedNeuron && (selectedNeuron === a || selectedNeuron === b);
+        const isActive = progress >= 0 && progress > li / (layers.length - 1) * 0.9;
+        netCtx.beginPath();
+        netCtx.moveTo(a.x, a.y);
+        netCtx.lineTo(b.x, b.y);
+        netCtx.strokeStyle = isSelected ? C.accent : isActive ? 'rgba(124,111,255,0.3)' : 'rgba(255,255,255,0.04)';
+        netCtx.lineWidth = isSelected ? 1.5 : 0.6;
+        netCtx.stroke();
+      });
+    });
+  });
+
+  // Travelling dots when firing
+  if (progress >= 0 && progress < 1) {
+    layers.forEach((layer, li) => {
+      if (li === layers.length - 1) return;
+      const nextLayer = layers[li + 1];
+      const layerStart = li / (layers.length - 1);
+      const layerEnd = (li + 1) / (layers.length - 1);
+      if (progress < layerStart || progress > layerEnd) return;
+      const t = (progress - layerStart) / (layerEnd - layerStart);
+      layer.neurons.forEach((a, ai) => {
+        nextLayer.neurons.forEach((b, bi) => {
+          if ((ai + bi) % 2 !== 0) return; // thin out dots
+          const x = a.x + (b.x - a.x) * t;
+          const y = a.y + (b.y - a.y) * t;
+          netCtx.beginPath();
+          netCtx.arc(x, y, 3, 0, Math.PI * 2);
+          netCtx.fillStyle = C.accent;
+          netCtx.globalAlpha = 0.9;
+          netCtx.fill();
+          netCtx.globalAlpha = 1;
+        });
+      });
+    });
+  }
+
+  // Neurons
+  neurons.forEach(n => {
+    const layer = layers[n.li];
+    const isSelected = selectedNeuron === n;
+    const isActive = progress > n.li / (layers.length - 1) * 0.85;
+    const r = 14;
+
+    // Glow
+    if (isActive || isSelected) {
+      const grd = netCtx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 2.5);
+      grd.addColorStop(0, layer.color + '44');
+      grd.addColorStop(1, 'transparent');
+      netCtx.beginPath();
+      netCtx.arc(n.x, n.y, r * 2.5, 0, Math.PI * 2);
+      netCtx.fillStyle = grd;
+      netCtx.fill();
+    }
+
+    // Circle
+    netCtx.beginPath();
+    netCtx.arc(n.x, n.y, r, 0, Math.PI * 2);
+    netCtx.fillStyle = isActive ? layer.color + '33' : C.bg3;
+    netCtx.fill();
+    netCtx.strokeStyle = isActive || isSelected ? layer.color : 'rgba(255,255,255,0.12)';
+    netCtx.lineWidth = isSelected ? 2 : 1;
+    netCtx.stroke();
+
+    // Label
+    if (showLabels && (n.li === 0 || n.li === layers.length - 1)) {
+      netCtx.fillStyle = isActive ? layer.color : C.muted;
+      netCtx.font = `10px "Space Mono", monospace`;
+      netCtx.textAlign = n.li === 0 ? 'right' : 'left';
+      netCtx.fillText(n.label, n.li === 0 ? n.x - 20 : n.x + 20, n.y + 4);
+    }
+  });
+
+  // Layer name labels
+  if (showLabels) {
+    layers.forEach((layer, li) => {
+      const x = layer.neurons[0].x;
+      netCtx.fillStyle = C.muted;
+      netCtx.font = '10px "Space Mono", monospace';
+      netCtx.textAlign = 'center';
+      netCtx.fillText(layer.name.toUpperCase(), x, 20);
+    });
+  }
+}
+
+drawNet(-1);
+
+netCanvas.addEventListener('click', e => {
+  const rect = netCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  let hit = null;
+  neurons.forEach(n => {
+    const d = Math.hypot(n.x - mx, n.y - my);
+    if (d < 18) hit = n;
+  });
+  selectedNeuron = hit;
+  const info = document.getElementById('networkInfo');
+  if (hit) {
+    info.className = 'network-info active';
+    const layer = layers[hit.li];
+    info.textContent = `Layer: ${layer.name} · Neuron ${hit.ni + 1} of ${layer.count}${hit.li === 0 ? ' · Feature: ' + hit.label : hit.li === layers.length - 1 ? ' · Prediction class: ' + hit.label : ' · Hidden unit — learns abstract features automatically'}`;
+  } else {
+    info.className = 'network-info';
+    info.textContent = 'Click a neuron or fire a signal to explore the network.';
+  }
+  drawNet(signalProgress);
+});
+
+function fireSignal() {
+  cancelAnimationFrame(animFrame);
+  signalProgress = 0;
+  selectedNeuron = null;
+  const info = document.getElementById('networkInfo');
+  info.className = 'network-info active';
+  info.textContent = 'Signal propagating forward through the network...';
+
+  function animate() {
+    signalProgress += 0.008;
+    drawNet(signalProgress);
+    if (signalProgress < 1.05) {
+      animFrame = requestAnimationFrame(animate);
+    } else {
+      info.textContent = 'Signal reached the output layer. Network predicts: 🐱 cat (78% confidence)';
+    }
+  }
+  animate();
+}
+
+function resetNetwork() {
+  cancelAnimationFrame(animFrame);
+  signalProgress = -1;
+  selectedNeuron = null;
+  const info = document.getElementById('networkInfo');
+  info.className = 'network-info';
+  info.textContent = 'Click a neuron or fire a signal to explore the network.';
+  drawNet(-1);
+}
+
+function toggleLabels() {
+  showLabels = !showLabels;
+  drawNet(signalProgress);
+}
+
+// ─── STEP CANVASES ───
+function drawStep(id, type) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const miniLayers = [3, 4, 2];
+  const padX = 50, padY = 30;
+  const colW = (W - padX * 2) / (miniLayers.length - 1);
+
+  // Draw connections
+  const nodePos = miniLayers.map((count, li) => {
+    const x = padX + li * colW;
+    return Array.from({ length: count }, (_, ni) => ({
+      x, y: padY + (H - padY * 2) / (count + 1) * (ni + 1)
+    }));
+  });
+
+  nodePos.forEach((layer, li) => {
+    if (li === nodePos.length - 1) return;
+    layer.forEach(a => {
+      nodePos[li + 1].forEach(b => {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        if (type === 'backprop') {
+          ctx.strokeStyle = 'rgba(255,107,157,0.15)';
+        } else {
+          ctx.strokeStyle = 'rgba(124,111,255,0.12)';
+        }
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      });
+    });
+  });
+
+  // Highlight paths for each type
+  if (type === 'forward') {
+    const t = (Date.now() % 1200) / 1200;
+    nodePos.forEach((layer, li) => {
+      if (li === nodePos.length - 1) return;
+      const phase = Math.max(0, Math.min(1, (t - li * 0.3) / 0.35));
+      layer.forEach((a, ai) => {
+        nodePos[li + 1].forEach((b, bi) => {
+          if ((ai + bi) % 2 !== 0) return;
+          const x = a.x + (b.x - a.x) * phase;
+          const y = a.y + (b.y - a.y) * phase;
+          if (phase > 0 && phase < 1) {
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = C.accent;
+            ctx.fill();
+          }
+        });
+      });
+    });
+  }
+
+  if (type === 'backprop') {
+    const t = (Date.now() % 1200) / 1200;
+    const rev = [...nodePos].reverse();
+    rev.forEach((layer, li) => {
+      if (li === rev.length - 1) return;
+      const phase = Math.max(0, Math.min(1, (t - li * 0.3) / 0.35));
+      layer.forEach((a, ai) => {
+        rev[li + 1].forEach((b, bi) => {
+          if ((ai + bi) % 2 !== 0) return;
+          const x = a.x + (b.x - a.x) * phase;
+          const y = a.y + (b.y - a.y) * phase;
+          if (phase > 0 && phase < 1) {
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = C.accent2;
+            ctx.fill();
+          }
+        });
+      });
+    });
+  }
+
+  // Draw neurons
+  nodePos.forEach((layer, li) => {
+    layer.forEach((n, ni) => {
+      const isOutput = li === nodePos.length - 1;
+      const isInput = li === 0;
+      const col = isInput ? C.accent : isOutput ? C.accent3 : C.muted;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 12, 0, Math.PI * 2);
+      ctx.fillStyle = C.bg3;
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  });
+
+  // For loss step: draw error bar
+  if (type === 'loss') {
+    const barX = W / 2 - 80;
+    const barY = H - 40;
+    ctx.fillStyle = C.border;
+    ctx.fillRect(barX, barY - 10, 160, 8);
+    ctx.fillStyle = C.accent2;
+    ctx.fillRect(barX, barY - 10, 110, 8);
+    ctx.fillStyle = C.muted;
+    ctx.font = '11px "Space Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillText('loss = 0.69  (dog predicted, cat expected)', W / 2, barY + 16);
+  }
+
+  // For update step: show weight shift arrows
+  if (type === 'update') {
+    ctx.fillStyle = C.accent3;
+    ctx.font = '11px "Space Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillText('w′ = w − lr × ∇w', W / 2, H - 20);
+  }
+}
+
+const stepTypes = ['forward', 'loss', 'backprop', 'update'];
+const stepIds = ['stepCanvas0', 'stepCanvas1', 'stepCanvas2', 'stepCanvas3'];
+function animateSteps() {
+  stepTypes.forEach((type, i) => drawStep(stepIds[i], type));
+  requestAnimationFrame(animateSteps);
+}
+animateSteps();
+
+function showStep(idx, btn) {
+  document.querySelectorAll('.step-panel').forEach((p, i) => {
+    p.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── WEIGHT PLAYGROUND ───
+function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+
+function updateWeights() {
+  const w1 = parseFloat(document.getElementById('w1').value);
+  const w2 = parseFloat(document.getElementById('w2').value);
+  const w3 = parseFloat(document.getElementById('w3').value);
+  document.getElementById('wv1').textContent = w1.toFixed(2);
+  document.getElementById('wv2').textContent = w2.toFixed(2);
+  document.getElementById('wv3').textContent = w3.toFixed(2);
+
+  // inputs fixed: ear=0.8, snout=0.3, fur=0.9
+  const raw = 0.8 * w1 + 0.3 * w2 + 0.9 * w3 - 0.3; // bias -0.3
+  const output = sigmoid(raw);
+  const pct = Math.round(output * 100);
+  document.getElementById('outputBar').style.width = pct + '%';
+  document.getElementById('outputPct').textContent = pct + '%';
+  drawWeightCanvas(w1, w2, w3, output);
+}
+
+function drawWeightCanvas(w1, w2, w3, output) {
+  const canvas = document.getElementById('weightCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const inputs = [
+    { x: 60,  y: 30,  val: 0.8, w: w1, col: C.accent,  name: 'ear' },
+    { x: 60,  y: 60,  val: 0.3, w: w2, col: C.accent2, name: 'snout' },
+    { x: 60,  y: 90,  val: 0.9, w: w3, col: C.amber,   name: 'fur' },
+  ];
+  const neuronX = 320, neuronY = 60, neuronR = 26;
+  const outX = W - 60, outY = 60;
+
+  inputs.forEach(inp => {
+    const alpha = Math.min(1, inp.w * 1.5);
+    ctx.beginPath();
+    ctx.moveTo(80, inp.y);
+    ctx.lineTo(neuronX - neuronR, neuronY);
+    ctx.strokeStyle = inp.col;
+    ctx.globalAlpha = 0.2 + alpha * 0.7;
+    ctx.lineWidth = 1 + inp.w * 3;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.beginPath();
+    ctx.arc(50, inp.y, 12, 0, Math.PI * 2);
+    ctx.fillStyle = C.bg;
+    ctx.fill();
+    ctx.strokeStyle = inp.col;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = inp.col;
+    ctx.font = '9px "Space Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillText(inp.val, 50, inp.y + 4);
+
+    const mx = (80 + neuronX - neuronR) / 2;
+    const my = (inp.y + neuronY) / 2 - 8;
+    ctx.fillStyle = inp.col;
+    ctx.font = '9px "Space Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillText(inp.w.toFixed(2), mx, my);
+  });
+
+  // Neuron
+  ctx.beginPath();
+  ctx.arc(neuronX, neuronY, neuronR, 0, Math.PI * 2);
+  ctx.fillStyle = C.bg3;
+  ctx.fill();
+  ctx.strokeStyle = C.accent;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = C.text;
+  ctx.font = 'bold 14px "Space Mono"';
+  ctx.textAlign = 'center';
+  ctx.fillText('Σ', neuronX, neuronY + 5);
+
+  // Output connection
+  ctx.beginPath();
+  ctx.moveTo(neuronX + neuronR, neuronY);
+  ctx.lineTo(outX - 14, outY);
+  ctx.strokeStyle = C.accent3;
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.5;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  ctx.beginPath();
+  ctx.arc(outX, outY, 18, 0, Math.PI * 2);
+  ctx.fillStyle = C.bg3;
+  ctx.fill();
+  ctx.strokeStyle = C.accent3;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = C.accent3;
+  ctx.font = '9px "Space Mono"';
+  ctx.textAlign = 'center';
+  ctx.fillText(output.toFixed(2), outX, outY + 4);
+}
+
+updateWeights();
+</script>
+</body>
+</html>
